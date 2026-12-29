@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm prune --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: tar -czf excalidraw-boards.tar.gz package.json LICENSE dist node_modules
+      - run: gh release create "v0.0.$GITHUB_RUN_NUMBER" excalidraw-boards.tar.gz --target "$GITHUB_SHA" --title "v0.0.$GITHUB_RUN_NUMBER" --notes "Built from $GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
